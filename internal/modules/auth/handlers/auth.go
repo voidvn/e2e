@@ -46,7 +46,47 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, resp)
+	c.JSON(http.StatusOK, gin.H{
+		"data":   resp,
+		"status": "success",
+	})
+	//c.JSON(http.StatusOK, resp)
+}
+
+func (h *AuthHandler) RefreshToken(c *gin.Context) {
+	var req struct {
+		RefreshToken string `json:"refresh_token" binding:"required"`
+	}
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"message": "refresh_token is required",
+			"code":    400,
+		})
+		return
+	}
+
+	// 2. Передаём в сервис — он проверит валидность, срок, чёрный список и т.д.
+	tokens, err := h.authService.RefreshToken(req.RefreshToken)
+	if err != nil {
+		// Сервис возвращает понятные ошибки
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"message": err.Error(),
+			"code":    401,
+		})
+		return
+	}
+
+	// 3. Успешно — возвращаем новые токены
+	c.JSON(http.StatusOK, gin.H{
+		"status": "success",
+		"data": gin.H{
+			"access_token":  tokens.AccessToken,
+			"refresh_token": tokens.RefreshToken, // можно не возвращать, если не хочешь
+			"expires_in":    tokens.ExpiresIn,    // секунды до истечения access-токена
+			"token_type":    "Bearer",
+		},
+	})
 }
 
 func (h *AuthHandler) ForgotPassword(c *gin.Context) {

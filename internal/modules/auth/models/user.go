@@ -16,7 +16,8 @@ type User struct {
 	City            string    `json:"city"`
 	Role            string    `gorm:"default:'user'" json:"role"` // user, team, admin
 	IsActive        bool      `gorm:"default:true" json:"isActive"`
-	EmailVerifiedAt bool      `gorm:"default:false" json:"emailVerifiedAt"`
+	EmailVerifiedAt time.Time `json:"emailVerifiedAt"`
+	LastLoginAt     time.Time `json:"lastLoginAt"`
 	CreatedAt       time.Time `json:"createdAt"`
 	UpdatedAt       time.Time `json:"updatedAt"`
 }
