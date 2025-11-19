@@ -7,7 +7,6 @@ import (
 	"os/signal"
 	"s4s-backend/internal/config"
 	"s4s-backend/internal/db"
-	"s4s-backend/internal/modules/admin"
 	"s4s-backend/internal/modules/api"
 	"s4s-backend/internal/modules/api/middleware"
 	"syscall"
@@ -55,11 +54,11 @@ func Start() {
 	api.SetupRoutes(r, database, cfg)
 
 	// 8. Initialize the admin panel
-	adminConfig := admin.GetAdminConfig(
-		os.Getenv("DB_URL"),
-		os.Getenv("ADMIN_APP_KEY"),
-	)
-	admin.InitAdmin(r, adminConfig)
+	//adminConfig := admin.GetAdminConfig(
+	//	os.Getenv("DB_URL"),
+	//	os.Getenv("ADMIN_APP_KEY"),
+	//)
+	//admin.InitAdmin(r, adminConfig)
 
 	// 9. Configure the HTTP server
 	port := os.Getenv("PORT")
