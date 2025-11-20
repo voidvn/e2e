@@ -96,7 +96,7 @@ func SetupRoutes(r *gin.Engine, db *gorm.DB, cfg *config.Config) {
 			// Execution routes
 			executions := protected.Group("/executions")
 			{
-				executions.GET("", executionHandler.ListExecutions)
+				executions.GET("/workflow/:workflowId", executionHandler.ListExecutions)
 				executions.GET("/:id", executionHandler.GetExecution)
 			}
 		}

@@ -4,8 +4,9 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/gin-gonic/gin"
 	"s4s-backend/internal/modules/workflow/services"
+
+	"github.com/gin-gonic/gin"
 )
 
 type ExecutionHandler struct {
@@ -17,7 +18,7 @@ func NewExecutionHandler(executionService *services.ExecutionService) *Execution
 }
 
 func (h *ExecutionHandler) ListExecutions(c *gin.Context) {
-	workflowID := c.Query("workflowId")
+	workflowID := c.Param("workflowId")
 	status := c.Query("status")
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "10"))
