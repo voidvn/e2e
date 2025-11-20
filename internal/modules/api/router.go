@@ -37,11 +37,13 @@ func SetupRoutes(r *gin.Engine, db *gorm.DB, cfg *config.Config) {
 		executionRepository,
 		nil, // subscription service not needed for demo
 	)
+	executionService := workflowServices.NewExecutionService(executionRepository)
 
 	// Initialize handlers
 	authHandler := authHandlers.NewAuthHandler(authService)
 	userHandler := handlers.NewUserHandler(userService)
 	workflowHandler := handlers.NewWorkflowHandler(workflowService)
+	executionHandler := handlers.NewExecutionHandler(executionService)
 
 	// Apply global middleware
 	r.Use(
@@ -89,6 +91,13 @@ func SetupRoutes(r *gin.Engine, db *gorm.DB, cfg *config.Config) {
 				workflows.POST("", workflowHandler.CreateWorkflow)
 				workflows.GET("/:id", workflowHandler.GetWorkflow)
 				workflows.POST("/:id/run", workflowHandler.RunWorkflow)
+			}
+
+			// Execution routes
+			executions := protected.Group("/executions")
+			{
+				executions.GET("", executionHandler.ListExecutions)
+				executions.GET("/:id", executionHandler.GetExecution)
 			}
 		}
 	}
