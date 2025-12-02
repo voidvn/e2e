@@ -23,6 +23,7 @@ func SetupRoutes(r *gin.Engine, db *gorm.DB, cfg *config.Config) {
 	userRepository := authRepo.NewUserRepository(db)
 	workflowRepository := workflowRepo.NewWorkflowRepository(db)
 	executionRepository := workflowRepo.NewExecutionRepository(db)
+	templateRepository := workflowRepo.NewTemplateRepository(db)
 
 	// Initialize services
 	authService := authServices.NewAuthService(
@@ -37,6 +38,7 @@ func SetupRoutes(r *gin.Engine, db *gorm.DB, cfg *config.Config) {
 		executionRepository,
 		nil, // subscription service not needed for demo
 	)
+	templateService := workflowServices.NewTemplateService(templateRepository)
 	executionService := workflowServices.NewExecutionService(executionRepository)
 
 	// Initialize handlers
@@ -44,6 +46,7 @@ func SetupRoutes(r *gin.Engine, db *gorm.DB, cfg *config.Config) {
 	userHandler := handlers.NewUserHandler(userService)
 	workflowHandler := handlers.NewWorkflowHandler(workflowService)
 	executionHandler := handlers.NewExecutionHandler(executionService)
+	templateHandler := handlers.NewTemplateHandler(templateService)
 
 	// Apply global middleware
 	r.Use(
@@ -98,6 +101,16 @@ func SetupRoutes(r *gin.Engine, db *gorm.DB, cfg *config.Config) {
 			{
 				executions.GET("/workflow/:workflowId", executionHandler.ListExecutions)
 				executions.GET("/:id", executionHandler.GetExecution)
+			}
+
+			// Template routes
+			templates := protected.Group("/templates")
+			{
+				templates.GET("", templateHandler.ListTemplates)
+				templates.POST("", templateHandler.CreateTemplate)
+				templates.GET("/:id", templateHandler.GetTemplate)
+				templates.PUT("/:id", templateHandler.UpdateTemplate)
+				templates.DELETE("/:id", templateHandler.DeleteTemplate)
 			}
 		}
 	}
