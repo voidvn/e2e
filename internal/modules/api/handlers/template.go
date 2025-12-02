@@ -102,19 +102,26 @@ func (h *TemplateHandler) ListTemplates(c *gin.Context) {
 func (h *TemplateHandler) UpdateTemplate(c *gin.Context) {
 	id := c.Param("id")
 
-	var template models.Template
-	if err := c.ShouldBindJSON(&template); err != nil {
+	var updateData models.Template
+	if err := c.ShouldBindJSON(&updateData); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body"})
 		return
 	}
-	template.ID = id
+	updateData.ID = id
 
-	if err := h.templateService.UpdateTemplate(&template); err != nil {
+	if err := h.templateService.UpdateTemplate(&updateData); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update template"})
 		return
 	}
 
-	c.JSON(http.StatusOK, template)
+	// Fetch the updated template to get all fields
+	updatedTemplate, err := h.templateService.GetTemplate(id)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch updated template"})
+		return
+	}
+
+	c.JSON(http.StatusOK, updatedTemplate)
 }
 
 // DeleteTemplate godoc

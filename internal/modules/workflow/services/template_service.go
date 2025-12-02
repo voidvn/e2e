@@ -27,8 +27,28 @@ func (s *TemplateService) ListTemplates(category string) ([]models.Template, err
 	return s.templateRepo.FindByCategory(category)
 }
 
-func (s *TemplateService) UpdateTemplate(template *models.Template) error {
-	return s.templateRepo.Update(template)
+func (s *TemplateService) UpdateTemplate(updateData *models.Template) error {
+	// First, get the existing template
+	existingTemplate, err := s.templateRepo.FindByID(updateData.ID)
+	if err != nil {
+		return err
+	}
+
+	// Update only the fields that are provided in the updateData
+	if updateData.Name != "" {
+		existingTemplate.Name = updateData.Name
+	}
+
+	if updateData.Category != "" {
+		existingTemplate.Category = updateData.Category
+	}
+
+	if updateData.JSON != "" {
+		existingTemplate.JSON = updateData.JSON
+	}
+
+	// Save the updated template
+	return s.templateRepo.Update(existingTemplate)
 }
 
 func (s *TemplateService) DeleteTemplate(id string) error {
