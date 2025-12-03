@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"time"
 
 	subscriptionRepo "s4s-backend/internal/modules/subscription/repository"
@@ -161,6 +162,8 @@ func (s *WorkflowService) runWorkflow(ctx context.Context, workflow *models.Work
 		return
 	}
 
+	log.Printf("Parsed workflow with %d nodes and %d edges", len(workflowDef.Nodes), len(workflowDef.Edges))
+
 	// Build execution graph
 	nodeMap := make(map[string]*engine.Node)
 	for i := range workflowDef.Nodes {
@@ -169,10 +172,17 @@ func (s *WorkflowService) runWorkflow(ctx context.Context, workflow *models.Work
 
 	adjacency := make(map[string][]string)
 	for _, edge := range workflowDef.Edges {
+		log.Printf("Adding edge: %s -> %s", edge.Source, edge.Target)
 		adjacency[edge.Source] = append(adjacency[edge.Source], edge.Target)
 	}
 
-	// Find trigger node
+	// Log adjacency list for debugging
+	log.Printf("Adjacency list:")
+	for source, targets := range adjacency {
+		log.Printf("  %s -> %v", source, targets)
+	}
+
+	// Find start node - first try to find a trigger node, otherwise use the first node
 	var startNode *engine.Node
 	for _, node := range workflowDef.Nodes {
 		if node.Type == "trigger" {
@@ -181,8 +191,12 @@ func (s *WorkflowService) runWorkflow(ctx context.Context, workflow *models.Work
 		}
 	}
 
-	if startNode == nil {
-		s.failExecution(execution, "No trigger node found")
+	// If no trigger node found, use the first node as the start node
+	if startNode == nil && len(workflowDef.Nodes) > 0 {
+		startNode = &workflowDef.Nodes[0]
+		log.Printf("No trigger node found, using first node as start: %s", startNode.ID)
+	} else if startNode == nil {
+		s.failExecution(execution, "No nodes found in workflow")
 		return
 	}
 
@@ -234,28 +248,45 @@ func (s *WorkflowService) executeNode(
 		nodeType = typeStr
 	}
 
+	log.Printf("Executing node %s (type: %s)", node.ID, nodeType)
 	*logEntries = append(*logEntries, fmt.Sprintf("[%s] Node %s started", time.Now().Format("15:04:05"), node.ID))
 
 	executor, exists := executors[nodeType]
 	if !exists {
-		return fmt.Errorf("unknown node type: %s", nodeType)
+		err := fmt.Errorf("unknown node type: %s", nodeType)
+		log.Printf("Error in node %s: %v", node.ID, err)
+		return err
 	}
 
 	output, err := executor.Execute(ctx, node, data)
 	if err != nil {
-		*logEntries = append(*logEntries, fmt.Sprintf("[%s] Node %s failed: %v", time.Now().Format("15:04:05"), node.ID, err))
+		errMsg := fmt.Sprintf("[%s] Node %s failed: %v", time.Now().Format("15:04:05"), node.ID, err)
+		log.Println(errMsg)
+		*logEntries = append(*logEntries, errMsg)
 		return err
 	}
 
-	*logEntries = append(*logEntries, fmt.Sprintf("[%s] Node %s completed successfully", time.Now().Format("15:04:05"), node.ID))
+	completionMsg := fmt.Sprintf("[%s] Node %s completed successfully", time.Now().Format("15:04:05"), node.ID)
+	log.Println(completionMsg)
+	*logEntries = append(*logEntries, completionMsg)
 
-	for k, v := range output {
-		data[k] = v
+	if output != nil {
+		for k, v := range output {
+			data[k] = v
+		}
 	}
 
 	nextNodeIDs := adjacency[node.ID]
+	log.Printf("Node %s has %d next nodes: %v", node.ID, len(nextNodeIDs), nextNodeIDs)
+
 	for _, nextID := range nextNodeIDs {
-		nextNode := nodeMap[nextID]
+		nextNode, exists := nodeMap[nextID]
+		if !exists {
+			err := fmt.Errorf("next node %s not found in node map", nextID)
+			log.Printf("Error: %v", err)
+			return err
+		}
+		log.Printf("Executing next node: %s (type: %s)", nextNode.ID, nextNode.Type)
 		if err := s.executeNode(ctx, nextNode, nodeMap, adjacency, data, logEntries, executors); err != nil {
 			return err
 		}
