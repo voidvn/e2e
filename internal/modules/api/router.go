@@ -92,6 +92,7 @@ func SetupRoutes(r *gin.Engine, db *gorm.DB, cfg *config.Config) {
 			{
 				workflows.GET("", workflowHandler.ListWorkflows)
 				workflows.POST("", workflowHandler.CreateWorkflow)
+				workflows.PUT("/:id", workflowHandler.UpdateWorkflow)
 				workflows.GET("/:id", workflowHandler.GetWorkflow)
 				workflows.POST("/:id/run", workflowHandler.RunWorkflow)
 			}
