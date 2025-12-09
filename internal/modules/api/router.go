@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	connectionRepo "s4s-backend/internal/modules/connection/repository"
 	"time"
 
 	"github.com/gin-contrib/requestid"
@@ -14,6 +15,8 @@ import (
 	authHandlers "s4s-backend/internal/modules/auth/handlers"
 	authRepo "s4s-backend/internal/modules/auth/repository"
 	authServices "s4s-backend/internal/modules/auth/services"
+	connectionHandlers "s4s-backend/internal/modules/connection/handlers"
+	connectionServices "s4s-backend/internal/modules/connection/services"
 	workflowRepo "s4s-backend/internal/modules/workflow/repository"
 	workflowServices "s4s-backend/internal/modules/workflow/services"
 )
@@ -24,6 +27,7 @@ func SetupRoutes(r *gin.Engine, db *gorm.DB, cfg *config.Config) {
 	workflowRepository := workflowRepo.NewWorkflowRepository(db)
 	executionRepository := workflowRepo.NewExecutionRepository(db)
 	templateRepository := workflowRepo.NewTemplateRepository(db)
+	connectionRepository := connectionRepo.NewConnectionRepository(db)
 
 	// Initialize services
 	authService := authServices.NewAuthService(
@@ -40,6 +44,7 @@ func SetupRoutes(r *gin.Engine, db *gorm.DB, cfg *config.Config) {
 	)
 	templateService := workflowServices.NewTemplateService(templateRepository)
 	executionService := workflowServices.NewExecutionService(executionRepository)
+	connectionService := connectionServices.NewConnectionService(connectionRepository)
 
 	// Initialize handlers
 	authHandler := authHandlers.NewAuthHandler(authService)
@@ -47,6 +52,7 @@ func SetupRoutes(r *gin.Engine, db *gorm.DB, cfg *config.Config) {
 	workflowHandler := handlers.NewWorkflowHandler(workflowService)
 	executionHandler := handlers.NewExecutionHandler(executionService)
 	templateHandler := handlers.NewTemplateHandler(templateService)
+	connectionHandler := connectionHandlers.NewConnectionHandler(connectionService)
 
 	// Apply global middleware
 	r.Use(
@@ -112,6 +118,16 @@ func SetupRoutes(r *gin.Engine, db *gorm.DB, cfg *config.Config) {
 				templates.GET("/:id", templateHandler.GetTemplate)
 				templates.PUT("/:id", templateHandler.UpdateTemplate)
 				templates.DELETE("/:id", templateHandler.DeleteTemplate)
+			}
+
+			// Connection routes
+			connections := protected.Group("/connections")
+			{
+				connections.GET("", connectionHandler.ListConnections)
+				connections.POST("", connectionHandler.CreateConnection)
+				connections.GET("/:id", connectionHandler.GetConnection)
+				connections.PUT("/:id", connectionHandler.UpdateConnection)
+				connections.DELETE("/:id", connectionHandler.DeleteConnection)
 			}
 		}
 	}
