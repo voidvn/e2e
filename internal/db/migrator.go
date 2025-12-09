@@ -18,6 +18,7 @@ func RunMigrations(db *gorm.DB) error {
 	})
 
 	migrationsList := append([]*gormigrate.Migration{}, migrations.InitialSchema...)
+	migrationsList = append(migrationsList, migrations.AddTemplateFields)
 	//migrationsList = append(migrationsList, migrations.AdminTables)
 	m = gormigrate.New(db, gormigrate.DefaultOptions, migrationsList)
 
